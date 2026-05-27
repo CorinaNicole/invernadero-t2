@@ -1,6 +1,6 @@
 import streamlit as st
 import streamlit.components.v1 as components
-import sys, os, json
+import sys, os, json, base64
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "modules"))
 
@@ -31,21 +31,14 @@ st.markdown("""
     .block-container { padding: 0 !important; max-width: 100% !important; }
     section[data-testid="stSidebar"] { background: #0D0D0D; }
     section[data-testid="stSidebar"] * { color: #F0EEE8 !important; }
+    .hoja-preview { border-radius: 10px; margin-top: 8px; border: 1px solid rgba(255,255,255,0.1); }
+    .badge-estado {
+        padding: 5px 10px; border-radius: 6px;
+        font-size: 12px; font-weight: 600;
+        margin-top: 6px; display: inline-block;
+    }
 </style>
 """, unsafe_allow_html=True)
-
-with st.sidebar:
-    st.markdown("### Configuracion")
-    n_registros = st.slider("Registros simulados", 50, 200, 120, step=10)
-    imagen_sel = st.selectbox("Imagen de hoja", [
-        "assets/images/hoja1.jpg",
-        "assets/images/hoja2.jpg",
-        "assets/images/hoja3.jpg",
-    ])
-    ejecutar = st.button("Ejecutar analisis", type="primary", use_container_width=True)
-    st.markdown("---")
-    st.caption("T2 - Sistemas Inteligentes y ML")
-    st.caption("camila230-stack")
 
 def decision_manual(temperatura, humedad_suelo, intensidad_luz, estado_hoja):
     hechos = []
@@ -95,6 +88,49 @@ def riesgo_manual(temperatura, humedad_suelo, estado_hoja):
     else:
         return {"nivel_global": "BAJO", "riesgo_global": 0.08}
 
+with st.sidebar:
+    st.markdown("### Configuracion")
+    n_registros = st.slider("Registros simulados", 50, 200, 120, step=10)
+    imagen_sel = st.selectbox("Imagen de hoja", [
+        "assets/images/hoja1.jpg",
+        "assets/images/hoja2.jpg",
+        "assets/images/hoja3.jpg",
+    ])
+
+    # Preview de la imagen seleccionada
+    if os.path.exists(imagen_sel):
+        st.image(imagen_sel, use_container_width=True, caption="Vista previa")
+
+    ejecutar = st.button("Ejecutar analisis", type="primary", use_container_width=True)
+    st.markdown("---")
+
+    # Mostrar resultado del análisis si ya se ejecutó
+    if "res_img" in st.session_state:
+        img = st.session_state["res_img"]
+        estado = img["estado"]
+        dano = img["porcentaje_dano"]
+        if estado == "enfermedad":
+            color = "#E24B4A"
+            texto = "Enfermedad probable"
+        elif estado == "estres":
+            color = "#EF9F27"
+            texto = "Estres moderado"
+        else:
+            color = "#1D9E75"
+            texto = "Hoja saludable"
+        st.markdown(
+            f'<div style="background:{color}20;border:1px solid {color};border-radius:8px;'
+            f'padding:8px 12px;text-align:center;">'
+            f'<div style="color:{color};font-weight:700;font-size:13px;">{texto}</div>'
+            f'<div style="color:{color}99;font-size:11px;">{dano}% area afectada</div>'
+            f'</div>',
+            unsafe_allow_html=True
+        )
+
+    st.markdown("---")
+    st.caption("T2 - Sistemas Inteligentes y ML")
+    st.caption("camila230-stack")
+
 if ejecutar:
     with st.spinner("Analizando invernadero..."):
         df = simular_datos_invernadero(n_registros)
@@ -128,9 +164,10 @@ if ejecutar:
     st.session_state["decision"] = decision
     st.session_state["riesgo"] = riesgo
     st.session_state["res_img"] = res_img
+    st.session_state["imagen_sel"] = imagen_sel
+    st.rerun()
 
 html_path = os.path.join(os.path.dirname(__file__), "assets", "templates", "dashboard.html")
-
 if not os.path.exists(html_path):
     st.error("No se encuentra assets/templates/dashboard.html")
     st.stop()
@@ -143,10 +180,18 @@ if "datos" in st.session_state:
     dec = st.session_state["decision"]
     r = st.session_state["riesgo"]
     img = st.session_state["res_img"]
+    imagen_path = st.session_state["imagen_sel"]
     nivel_map = {"CRITICO": 95, "ALTO": 78, "MEDIO": 55, "BAJO": 15}
     recomendaciones_js = []
     for rec in dec["recomendaciones"]:
         recomendaciones_js.append({"icon": "ti-bell", "text": rec, "color": "#1D9E75", "bg": "#1D9E7515"})
+    imagen_b64 = ""
+    imagen_ext = "jpeg"
+    if os.path.exists(imagen_path):
+        ext = imagen_path.split(".")[-1].lower()
+        imagen_ext = "jpeg" if ext == "jpg" else ext
+        with open(imagen_path, "rb") as img_file:
+            imagen_b64 = base64.b64encode(img_file.read()).decode("utf-8")
     data_obj = {
         "temperatura": round(float(d["temperatura"]), 1),
         "humedad_suelo": round(float(d["humedad_suelo"]), 1),
@@ -158,6 +203,8 @@ if "datos" in st.session_state:
         "riesgo_pct": nivel_map.get(r["nivel_global"], 50),
         "hechos": dec["hechos"],
         "recomendaciones": recomendaciones_js,
+        "imagen_base64": imagen_b64,
+        "imagen_ext": imagen_ext,
     }
     data_js = "const DATA = " + json.dumps(data_obj, ensure_ascii=False) + ";"
     html_content = html_content.replace("const DATA = {", data_js + "\nconst DATA_UNUSED = {", 1)

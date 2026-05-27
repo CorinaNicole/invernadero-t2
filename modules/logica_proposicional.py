@@ -1,12 +1,3 @@
-# =============================================================
-# MÓDULO: logica_proposicional.py
-# RESPONSABLE: Integrante 4
-# FUNCIÓN: Representa el conocimiento del sistema mediante
-#          lógica proposicional formal (Parte G del T2).
-# =============================================================
-
-
-# ── Definición de proposiciones ─────────────────────────────
 PROPOSICIONES = {
     "P": "La humedad del suelo es baja (< 30%)",
     "Q": "La temperatura es alta (> 32 °C)",

@@ -1,10 +1,3 @@
-# =============================================================
-# MÓDULO: agente_imagenes.py
-# RESPONSABLE: Integrante 3
-# FUNCIÓN: Procesamiento básico de imágenes de hojas de plantas
-#          usando OpenCV para detectar indicios de estrés/enfermedad.
-# =============================================================
-
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt

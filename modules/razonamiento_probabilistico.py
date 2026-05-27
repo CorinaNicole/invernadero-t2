@@ -1,10 +1,3 @@
-# =============================================================
-# MÓDULO: razonamiento_probabilistico.py
-# RESPONSABLE: Integrante 4
-# FUNCIÓN: Estima el nivel de riesgo del cultivo mediante
-#          probabilidades simples y niveles de confianza.
-# =============================================================
-
 from dataclasses import dataclass
 
 

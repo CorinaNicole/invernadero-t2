@@ -1,10 +1,3 @@
-# =============================================================
-# MÓDULO: paralelismo.py
-# RESPONSABLE: Integrante 2
-# FUNCIÓN: Ejecuta múltiples agentes de forma concurrente
-#          usando threading para simular trabajo paralelo.
-# =============================================================
-
 import threading
 import time
 import queue
